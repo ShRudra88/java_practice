@@ -292,9 +292,11 @@ import com.nexora.workforce.entity.Department;
 import com.nexora.workforce.entity.Employee;
 import com.nexora.workforce.service.DepartmentService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -305,6 +307,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/departments")
+@Validated
 public class DepartmentController {
 
     private final DepartmentService service;
@@ -326,14 +329,14 @@ public class DepartmentController {
     }
 
     @GetMapping("/{id}")
-    public Department getDepartmentById(@PathVariable Long id) {
+    public Department getDepartmentById(@PathVariable @Positive Long id) {
         return service.getDepartmentById(id);
     }
 
     @PutMapping("/{departmentId}/employees/{employeeId}")
     public Employee assignEmployee(
-            @PathVariable Long departmentId,
-            @PathVariable Long employeeId) {
+            @PathVariable @Positive Long departmentId,
+            @PathVariable @Positive Long employeeId) {
         return service.assignEmployee(departmentId, employeeId);
     }
 }
@@ -679,6 +682,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -696,7 +700,8 @@ public class Department {
     @Column(name = "DEPARTMENT_ID")
     private Long id;
 
-    @NotBlank
+    @NotBlank(message = "Department name is required")
+    @Size(max = 100, message = "Department name must be 100 characters or fewer")
     @Column(name = "DEPARTMENT_NAME", nullable = false)
     private String name;
 
@@ -1068,6 +1073,7 @@ import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -1104,6 +1110,19 @@ public class GlobalExceptionHandler {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error ->
                 fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("error", "Validation failed", "fields", fieldErrors));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConstraintViolation(
+            ConstraintViolationException ex) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        ex.getConstraintViolations().forEach(violation ->
+                fieldErrors.putIfAbsent(
+                        violation.getPropertyPath().toString(),
+                        violation.getMessage()));
 
         return ResponseEntity.badRequest()
                 .body(Map.of("error", "Validation failed", "fields", fieldErrors));
@@ -1158,6 +1177,8 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
     Optional<Department> findWithEmployeesById(Long id);
 
     List<Department> findAllByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCase(String name);
 }
 
 
@@ -1250,11 +1271,13 @@ package com.nexora.workforce.service;
 
 import com.nexora.workforce.entity.Department;
 import com.nexora.workforce.entity.Employee;
+import com.nexora.workforce.exception.DuplicateResourceException;
 import com.nexora.workforce.exception.ResourceNotFoundException;
 import com.nexora.workforce.repository.DepartmentRepository;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DepartmentService {
@@ -1269,7 +1292,28 @@ public class DepartmentService {
         this.employeeService = employeeService;
     }
 
+    @Transactional
     public Department createDepartment(Department department) {
+        if (department == null) {
+            throw new IllegalArgumentException("Department is required");
+        }
+
+        String name = department.getName();
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Department name is required");
+        }
+
+        name = name.trim();
+        if (name.length() > 100) {
+            throw new IllegalArgumentException(
+                    "Department name must be 100 characters or fewer");
+        }
+        if (departmentRepository.existsByNameIgnoreCase(name)) {
+            throw new DuplicateResourceException(
+                    "Department already exists: " + name);
+        }
+
+        department.setName(name);
         return departmentRepository.save(department);
     }
 
@@ -1792,7 +1836,7 @@ FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\main\resources\st
             </div>
 
             <div class="form-field">
-                <label for="salary">Salary</label>
+                <label for="salary">Salary (BDT)</label>
                 <input type="number" id="salary" min="0" step="0.01">
             </div>
 
@@ -1872,7 +1916,7 @@ FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\main\resources\st
             <div><dt>Phone</dt><dd id="profilePhone"></dd></div>
             <div><dt>Department</dt><dd id="profileDepartment"></dd></div>
             <div><dt>Job title</dt><dd id="profileJobTitle"></dd></div>
-            <div><dt>Salary</dt><dd id="profileSalary"></dd></div>
+            <div><dt>Salary (BDT)</dt><dd id="profileSalary"></dd></div>
             <div><dt>Hire date</dt><dd id="profileHireDate"></dd></div>
             <div><dt>Status</dt><dd id="profileStatus"></dd></div>
         </dl>
@@ -1923,7 +1967,7 @@ FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\main\resources\st
                         <th>Email</th>
                         <th>Department</th>
                         <th>Job Title</th>
-                        <th>Salary</th>
+                        <th>Salary (BDT)</th>
                         <th>Status</th>
                         <th>Actions</th>
                     </tr>
@@ -2557,8 +2601,6 @@ function formatSalary(salary) {
         return "Not set";
     }
     return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
         maximumFractionDigits: 2
     }).format(Number(salary));
 }
@@ -3518,6 +3560,127 @@ class NexoraWorkforceSuiteApplicationTests {
         employee.setEmail(emailPrefix + "@example.com");
         employee.setDepartment(department);
         return employeeRepository.saveAndFlush(employee);
+    }
+}
+
+
+
+========================================
+FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\test\java\com\nexora\workforce\service\DepartmentServiceTest.java
+========================================
+
+package com.nexora.workforce.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.nexora.workforce.entity.Department;
+import com.nexora.workforce.entity.Employee;
+import com.nexora.workforce.exception.DuplicateResourceException;
+import com.nexora.workforce.exception.ResourceNotFoundException;
+import com.nexora.workforce.repository.DepartmentRepository;
+import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class DepartmentServiceTest {
+
+    @Mock
+    private DepartmentRepository departmentRepository;
+
+    @Mock
+    private EmployeeService employeeService;
+
+    @InjectMocks
+    private DepartmentService departmentService;
+
+    @Test
+    void createsDepartmentWithTrimmedName() {
+        Department department = new Department();
+        department.setName("  Engineering  ");
+        when(departmentRepository.existsByNameIgnoreCase("Engineering"))
+                .thenReturn(false);
+        when(departmentRepository.save(any(Department.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Department created = departmentService.createDepartment(department);
+
+        assertEquals("Engineering", created.getName());
+        verify(departmentRepository).save(department);
+    }
+
+    @Test
+    void rejectsBlankDepartmentName() {
+        Department department = new Department();
+        department.setName("   ");
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> departmentService.createDepartment(department));
+        verify(departmentRepository, never()).save(any(Department.class));
+    }
+
+    @Test
+    void rejectsOverlongDepartmentName() {
+        Department department = new Department();
+        department.setName("A".repeat(101));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> departmentService.createDepartment(department));
+        verify(departmentRepository, never()).save(any(Department.class));
+    }
+
+    @Test
+    void rejectsDuplicateDepartmentNameIgnoringCase() {
+        Department department = new Department();
+        department.setName("Engineering");
+        when(departmentRepository.existsByNameIgnoreCase("Engineering"))
+                .thenReturn(true);
+
+        assertThrows(
+                DuplicateResourceException.class,
+                () -> departmentService.createDepartment(department));
+        verify(departmentRepository, never()).save(any(Department.class));
+    }
+
+    @Test
+    void rejectsMissingDepartmentWhenGettingById() {
+        when(departmentRepository.findWithEmployeesById(404L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> departmentService.getDepartmentById(404L));
+    }
+
+    @Test
+    void assignsEmployeeToExistingDepartment() {
+        Department department = new Department();
+        department.setId(7L);
+        department.setName("Engineering");
+        Employee employee = new Employee();
+        employee.setId(12L);
+
+        when(departmentRepository.findById(7L))
+                .thenReturn(Optional.of(department));
+        when(employeeService.transferEmployeeEntity(12L, 7L, LocalDate.now()))
+                .thenReturn(employee);
+
+        Employee assigned = departmentService.assignEmployee(7L, 12L);
+
+        assertEquals(employee, assigned);
+        verify(employeeService).transferEmployeeEntity(
+                12L, 7L, LocalDate.now());
     }
 }
 

@@ -11,6 +11,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +29,8 @@ public class Department {
     @Column(name = "DEPARTMENT_ID")
     private Long id;
 
-    @NotBlank
+    @NotBlank(message = "Department name is required")
+    @Size(max = 100, message = "Department name must be 100 characters or fewer")
     @Column(name = "DEPARTMENT_NAME", nullable = false)
     private String name;
 

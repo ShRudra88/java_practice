@@ -571,8 +571,6 @@ function formatSalary(salary) {
         return "Not set";
     }
     return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
         maximumFractionDigits: 2
     }).format(Number(salary));
 }
