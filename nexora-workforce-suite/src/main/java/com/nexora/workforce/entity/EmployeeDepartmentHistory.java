@@ -1,5 +1,6 @@
 package com.nexora.workforce.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,10 +11,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "EMPLOYEE_DEPARTMENT_HISTORY")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class EmployeeDepartmentHistory {
 
     @Id
@@ -27,6 +30,7 @@ public class EmployeeDepartmentHistory {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "EMPLOYEE_ID", nullable = false)
+    @NotNull
     private Employee employee;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -38,7 +42,11 @@ public class EmployeeDepartmentHistory {
     private Department toDepartment;
 
     @Column(name = "EFFECTIVE_DATE", nullable = false)
+    @NotNull
     private LocalDate effectiveDate;
+
+    public EmployeeDepartmentHistory() {
+    }
 
     public Long getId() {
         return id;
