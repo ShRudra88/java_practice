@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.PastOrPresent;
 import java.time.LocalDate;
 
 public class EmployeeRequestDTO {
@@ -16,28 +17,36 @@ public class EmployeeRequestDTO {
     private Long id;
 
     @NotBlank
+    @Size(max = 100)
     private String firstName;
 
     @NotBlank
+    @Size(max = 100)
     private String lastName;
 
     @Email
     @NotBlank
+    @Size(max = 255)
     private String email;
 
     @Size(min = 8, message = "Password must be at least 8 characters")
     private String password;
 
+    @Size(max = 20)
     private String phone;
 
     @JsonDeserialize(using = DepartmentReferenceDeserializer.class)
     private Department department;
+    @Size(max = 100)
     private String jobTitle;
 
     @PositiveOrZero
     private Double salary;
 
+    @PastOrPresent
     private LocalDate hireDate;
+
+    @Size(max = 30)
     private String status;
 
     public Long getId() {

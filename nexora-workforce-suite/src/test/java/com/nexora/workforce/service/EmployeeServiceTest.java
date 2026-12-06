@@ -1,6 +1,8 @@
 package com.nexora.workforce.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,6 +29,9 @@ import com.nexora.workforce.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +48,32 @@ import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
+
+    private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+    @Test
+    void validatesEmployeeRequestFieldLimitsAndHireDate() {
+        EmployeeRequestDTO request = new EmployeeRequestDTO();
+        request.setFirstName("A".repeat(101));
+        request.setLastName("Lovelace");
+        request.setEmail("ada@example.com");
+        request.setPhone("1".repeat(21));
+        request.setJobTitle("J".repeat(101));
+        request.setStatus("S".repeat(31));
+        request.setHireDate(LocalDate.now().plusDays(1));
+
+        var violations = validator.validate(request);
+
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream()
+                .map(ConstraintViolation::getPropertyPath)
+                .map(Object::toString)
+                .anyMatch(path -> path.equals("firstName")));
+        assertTrue(violations.stream()
+                .map(ConstraintViolation::getPropertyPath)
+                .map(Object::toString)
+                .anyMatch(path -> path.equals("hireDate")));
+    }
 
     @Mock
     private EmployeeRepository employeeRepository;

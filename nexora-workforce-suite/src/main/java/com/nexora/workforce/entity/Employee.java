@@ -16,7 +16,9 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 @Entity
@@ -33,22 +35,28 @@ public class Employee {
     private Long id;
 
     @NotBlank
-    @Column(name = "FIRST_NAME", nullable = false)
+    @Size(max = 100)
+    @Column(name = "FIRST_NAME", nullable = false, length = 100)
     private String firstName;
 
     @NotBlank
-    @Column(name = "LAST_NAME", nullable = false)
+    @Size(max = 100)
+    @Column(name = "LAST_NAME", nullable = false, length = 100)
     private String lastName;
 
     @Email
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Size(max = 255)
+    @Column(name = "EMAIL", nullable = false, unique = true, length = 255)
     private String email;
 
     @JsonIgnore
-    @Column(name = "PASSWORD_HASH")
+    @Size(max = 255)
+    @Column(name = "PASSWORD_HASH", length = 255)
     private String passwordHash;
 
+    @Size(max = 20)
+    @Column(name = "PHONE", length = 20)
     private String phone;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -57,13 +65,20 @@ public class Employee {
     @JsonIgnoreProperties({"employees", "hibernateLazyInitializer", "handler"})
     private Department department;
 
+    @Size(max = 100)
+    @Column(name = "JOB_TITLE", length = 100)
     private String jobTitle;
 
     @PositiveOrZero
+    @Column(name = "SALARY", precision = 12, scale = 2)
     private Double salary;
 
+    @PastOrPresent
+    @Column(name = "HIRE_DATE")
     private LocalDate hireDate;
 
+    @Size(max = 30)
+    @Column(name = "STATUS", length = 30)
     private String status;
 
     public Employee() {
