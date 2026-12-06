@@ -1,5 +1,6 @@
 package com.nexora.workforce.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record EmployeeResponseDTO(
@@ -11,7 +12,7 @@ public record EmployeeResponseDTO(
         Long departmentId,
         String departmentName,
         String jobTitle,
-        Double salary,
+        BigDecimal salary,
         LocalDate hireDate,
         String status) {
 }

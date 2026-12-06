@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.PastOrPresent;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class EmployeeRequestDTO {
@@ -41,7 +42,7 @@ public class EmployeeRequestDTO {
     private String jobTitle;
 
     @PositiveOrZero
-    private Double salary;
+    private BigDecimal salary;
 
     @PastOrPresent
     private LocalDate hireDate;
@@ -113,11 +114,11 @@ public class EmployeeRequestDTO {
         this.jobTitle = jobTitle;
     }
 
-    public Double getSalary() {
+    public BigDecimal getSalary() {
         return salary;
     }
 
-    public void setSalary(Double salary) {
+    public void setSalary(BigDecimal salary) {
         this.salary = salary;
     }
 

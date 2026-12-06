@@ -500,6 +500,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.PastOrPresent;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class EmployeeRequestDTO {
@@ -508,28 +510,36 @@ public class EmployeeRequestDTO {
     private Long id;
 
     @NotBlank
+    @Size(max = 100)
     private String firstName;
 
     @NotBlank
+    @Size(max = 100)
     private String lastName;
 
     @Email
     @NotBlank
+    @Size(max = 255)
     private String email;
 
     @Size(min = 8, message = "Password must be at least 8 characters")
     private String password;
 
+    @Size(max = 20)
     private String phone;
 
     @JsonDeserialize(using = DepartmentReferenceDeserializer.class)
     private Department department;
+    @Size(max = 100)
     private String jobTitle;
 
     @PositiveOrZero
-    private Double salary;
+    private BigDecimal salary;
 
+    @PastOrPresent
     private LocalDate hireDate;
+
+    @Size(max = 30)
     private String status;
 
     public Long getId() {
@@ -596,11 +606,11 @@ public class EmployeeRequestDTO {
         this.jobTitle = jobTitle;
     }
 
-    public Double getSalary() {
+    public BigDecimal getSalary() {
         return salary;
     }
 
-    public void setSalary(Double salary) {
+    public void setSalary(BigDecimal salary) {
         this.salary = salary;
     }
 
@@ -629,6 +639,7 @@ FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\main\java\com\nex
 
 package com.nexora.workforce.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record EmployeeResponseDTO(
@@ -640,7 +651,7 @@ public record EmployeeResponseDTO(
         Long departmentId,
         String departmentName,
         String jobTitle,
-        Double salary,
+        BigDecimal salary,
         LocalDate hireDate,
         String status) {
 }
@@ -813,7 +824,10 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -830,22 +844,28 @@ public class Employee {
     private Long id;
 
     @NotBlank
-    @Column(name = "FIRST_NAME", nullable = false)
+    @Size(max = 100)
+    @Column(name = "FIRST_NAME", nullable = false, length = 100)
     private String firstName;
 
     @NotBlank
-    @Column(name = "LAST_NAME", nullable = false)
+    @Size(max = 100)
+    @Column(name = "LAST_NAME", nullable = false, length = 100)
     private String lastName;
 
     @Email
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Size(max = 255)
+    @Column(name = "EMAIL", nullable = false, unique = true, length = 255)
     private String email;
 
     @JsonIgnore
-    @Column(name = "PASSWORD_HASH")
+    @Size(max = 255)
+    @Column(name = "PASSWORD_HASH", length = 255)
     private String passwordHash;
 
+    @Size(max = 20)
+    @Column(name = "PHONE", length = 20)
     private String phone;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -854,13 +874,20 @@ public class Employee {
     @JsonIgnoreProperties({"employees", "hibernateLazyInitializer", "handler"})
     private Department department;
 
+    @Size(max = 100)
+    @Column(name = "JOB_TITLE", length = 100)
     private String jobTitle;
 
     @PositiveOrZero
-    private Double salary;
+    @Column(name = "SALARY", precision = 12, scale = 2)
+    private BigDecimal salary;
 
+    @PastOrPresent
+    @Column(name = "HIRE_DATE")
     private LocalDate hireDate;
 
+    @Size(max = 30)
+    @Column(name = "STATUS", length = 30)
     private String status;
 
     public Employee() {
@@ -930,11 +957,11 @@ public class Employee {
         this.jobTitle = jobTitle;
     }
 
-    public Double getSalary() {
+    public BigDecimal getSalary() {
         return salary;
     }
 
-    public void setSalary(Double salary) {
+    public void setSalary(BigDecimal salary) {
         this.salary = salary;
     }
 
@@ -3700,6 +3727,8 @@ FILE: D:\sakhawat code\javaLearning\nexora-workforce-suite\src\test\java\com\nex
 package com.nexora.workforce.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -3726,6 +3755,9 @@ import com.nexora.workforce.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -3742,6 +3774,32 @@ import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
+
+    private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+    @Test
+    void validatesEmployeeRequestFieldLimitsAndHireDate() {
+        EmployeeRequestDTO request = new EmployeeRequestDTO();
+        request.setFirstName("A".repeat(101));
+        request.setLastName("Lovelace");
+        request.setEmail("ada@example.com");
+        request.setPhone("1".repeat(21));
+        request.setJobTitle("J".repeat(101));
+        request.setStatus("S".repeat(31));
+        request.setHireDate(LocalDate.now().plusDays(1));
+
+        var violations = validator.validate(request);
+
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream()
+                .map(ConstraintViolation::getPropertyPath)
+                .map(Object::toString)
+                .anyMatch(path -> path.equals("firstName")));
+        assertTrue(violations.stream()
+                .map(ConstraintViolation::getPropertyPath)
+                .map(Object::toString)
+                .anyMatch(path -> path.equals("hireDate")));
+    }
 
     @Mock
     private EmployeeRepository employeeRepository;

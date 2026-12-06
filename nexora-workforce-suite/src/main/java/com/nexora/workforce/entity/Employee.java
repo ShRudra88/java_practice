@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -71,7 +72,7 @@ public class Employee {
 
     @PositiveOrZero
     @Column(name = "SALARY", precision = 12, scale = 2)
-    private Double salary;
+    private BigDecimal salary;
 
     @PastOrPresent
     @Column(name = "HIRE_DATE")
@@ -148,11 +149,11 @@ public class Employee {
         this.jobTitle = jobTitle;
     }
 
-    public Double getSalary() {
+    public BigDecimal getSalary() {
         return salary;
     }
 
-    public void setSalary(Double salary) {
+    public void setSalary(BigDecimal salary) {
         this.salary = salary;
     }
 
